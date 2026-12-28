@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Last Bulwark</title>
+  <style>
+    html, body, canvas, #loading { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    canvas { display: block; outline: none; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center;
+               gap: 1rem; color: #eddbb3; pointer-events: none; }
+    h1 { font: 500 clamp(22px, 5vw, 48px) Georgia, serif; letter-spacing: .05em; margin: 0; }
+    progress { width: min(70vw, 320px); height: 6px; border: none; appearance: none; background: #30291f; }
+    progress::-webkit-progress-bar { background: #30291f; }
+    progress::-webkit-progress-value { background: #d6b779; }
+    progress::-moz-progress-bar { background: #d6b779; }
+    output { font: 14px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <canvas id="game" tabindex="0"></canvas>
+  <div id="loading">
+    <h1>Last Bulwark</h1>
+    <progress max="100" value="0"></progress>
+    <output>0%</output>
+  </div>
+  <script src="Build/0.5.0.loader.js"></script>
+  <script>
+    const canvas = document.getElementById("game");
+    const loading = document.getElementById("loading");
+    const bar = loading.querySelector("progress");
+    const percent = loading.querySelector("output");
+    window.addEventListener("contextmenu", event => event.preventDefault());
+    window.addEventListener("keydown", event => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(event.code))
+        event.preventDefault();
+    }, true);
+
+    const config = {
+      dataUrl: "Build/0.5.0.data.unityweb",
+      frameworkUrl: "Build/0.5.0.framework.js.unityweb",
+      codeUrl: "Build/0.5.0.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Dev",
+      productName: "Bulwark",
+      productVersion: "0.5.0",
+      matchWebGLToCanvasSize: true,
+      autoSyncPersistentDataPath: false,
+      webglContextAttributes: { antialias: false }
+    };
+    let ready = false, warmed = false, fallback;
+    function showGame() {
+      warmed = true;
+      if (!ready || !loading.isConnected) return;
+      clearTimeout(fallback);
+      loading.remove();
+      canvas.focus({ preventScroll: true });
+    }
+    window.bulwarkWarmDone = showGame;
+    createUnityInstance(canvas, config, value => {
+      bar.value = Math.floor(value * 100);
+      percent.value = bar.value + "%";
+    }).then(game => {
+      ready = true;
+      if (warmed) showGame();
+      else fallback = setTimeout(showGame, 10000);
+      function save() { game.SendMessage("Bulwark", "WebSave"); }
+      window.addEventListener("pagehide", save);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+    }).catch(error => console.error(error));
+  </script>
+</body>
+</html>
